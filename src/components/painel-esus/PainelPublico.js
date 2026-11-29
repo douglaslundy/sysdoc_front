@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { AuthContext } from '../../contexts/AuthContext';
 import { painelEsusApi, painelEsusPublicApi } from '../../services/painelEsusApi';
+import { avisarChamada } from '../painelPublico/avisoChamada';
 
 function Relogio() {
     const [hora, setHora] = useState('--:--:--');
@@ -278,6 +279,7 @@ export default function PainelPublico() {
             filaRef.current.push(r);
         });
 
+        avisarChamada();
         processarFila();
     }, [dados?.chamados_recentes, processarFila]);
 
