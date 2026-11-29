@@ -4,6 +4,7 @@ import { Banner } from '../ui/banner';
 import { Button } from '../ui/button';
 import { CampoSelecao, CampoTexto } from '../ui/campos';
 import { Card, CardContent } from '../ui/card';
+import { useConfirmacao } from '../ui/confirmacao';
 import { Interruptor } from '../ui/interruptor';
 import { ehUrlExterna } from './programacao';
 
@@ -25,6 +26,7 @@ export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou
   const [progresso, setProgresso] = useState(null);
   const [msg, setMsg] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+  const [confirmar, dialogoConfirmacao] = useConfirmacao();
 
   useEffect(() => {
     setForm({ ativo: !!dados?.ativo, tempo_ocioso_s: dados?.tempo_ocioso_s ?? 30, cnes: dados?.cnes || '' });
@@ -66,7 +68,14 @@ export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou
   };
 
   const alterar = (m, campos) => executar(() => api.patch(`/admin/painel-publico/midias/${m.id}`, campos));
-  const remover = (m) => executar(() => api.delete(`/admin/painel-publico/midias/${m.id}`));
+  const remover = async (m) => {
+    const ok = await confirmar({
+      titulo: 'Remover mídia',
+      mensagem: m.arquivo ? 'O arquivo enviado será apagado do servidor. Esta ação não pode ser desfeita.' : 'Remover este item da programação?',
+      confirmar: 'Apagar',
+    });
+    if (ok) executar(() => api.delete(`/admin/painel-publico/midias/${m.id}`));
+  };
 
   const adicionar = (e) => {
     e.preventDefault();
@@ -94,6 +103,7 @@ export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou
       <CardContent>
         <div className="grid gap-4">
           <h3 className="text-base font-semibold text-foreground">{titulo}</h3>
+          {dialogoConfirmacao}
           {msg && <Banner tom={msg.tom} onDispensar={() => setMsg(null)}>{msg.texto}</Banner>}
 
           <form onSubmit={salvarLado} className="grid gap-4">

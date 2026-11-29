@@ -76,6 +76,8 @@ export default function LadoComMidia({ url, titulo, programacao, somLiberado }) 
 
   const midia = midias[estado.indice % midias.length];
   const naFrente = estado.modo === 'midia';
+  // Todas falharam: desmonta o player para não recarregar itens quebrados sem parar; a próxima chamada libera nova tentativa.
+  const parado = estado.falhas >= midias.length;
 
   return (
     <div className="relative h-full w-full">
@@ -86,7 +88,7 @@ export default function LadoComMidia({ url, titulo, programacao, somLiberado }) 
         className={`absolute inset-0 bg-black transition-opacity duration-500 ${naFrente ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         aria-hidden={!naFrente}
       >
-        <PlayerMidia
+        {!parado && <PlayerMidia
           key={`${midia.id}-${rodada}`}
           midia={midia}
           visivel={naFrente}
@@ -95,7 +97,7 @@ export default function LadoComMidia({ url, titulo, programacao, somLiberado }) 
           repetir={midias.length === 1}
           onFim={() => avancar('fim')}
           onFalha={() => avancar('falhou')}
-        />
+        />}
       </div>
     </div>
   );

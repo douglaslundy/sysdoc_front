@@ -18,6 +18,7 @@ export function reduzir(estado, acao, midias) {
     case 'fim':
       return { ...estado, indice: proximo(estado.indice, total), falhas: 0 };
     case 'falhou': {
+      if (todasFalharam) return estado;
       const falhas = estado.falhas + 1;
       // Todas falharam: fica no painel em vez de girar sem parar entre itens quebrados.
       return { indice: proximo(estado.indice, total), falhas, modo: falhas >= total ? 'painel' : estado.modo };

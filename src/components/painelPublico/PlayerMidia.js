@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+const LIMITE_YOUTUBE_MS = 15000;
+
 // Promessa única para a API de iframe do YouTube (carrega o script uma vez só).
 let apiYoutube = null;
 function carregarApiYoutube() {
@@ -85,9 +87,12 @@ function VideoYoutube({ midia, volume, somLiberado, onFim, onFalha }) {
 
   useEffect(() => {
     let vivo = true;
+    // Rede que segura o script do YouTube não pode deixar a tela preta: após 15 s conta como falha.
+    const limite = setTimeout(() => { if (vivo && !playerRef.current) { vivo = false; falha.current(); } }, LIMITE_YOUTUBE_MS);
     carregarApiYoutube()
       .then((YT) => {
         if (!vivo || !alvoRef.current) return;
+        clearTimeout(limite);
         playerRef.current = new YT.Player(alvoRef.current, {
           videoId: midia.src,
           width: '100%',
@@ -103,6 +108,7 @@ function VideoYoutube({ midia, volume, somLiberado, onFim, onFalha }) {
       .catch(() => vivo && falha.current());
     return () => {
       vivo = false;
+      clearTimeout(limite);
       playerRef.current?.destroy?.();
       playerRef.current = null;
     };

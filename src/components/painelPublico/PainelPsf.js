@@ -1,7 +1,10 @@
 import Head from 'next/head';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import LadoComMidia from './LadoComMidia';
 import { usePainelConfig } from './usePainelConfig';
+
+// WAV vazio (44 bytes), só para testar se o navegador permite tocar som sem um toque.
+const AUDIO_MUDO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 
 const temProgramacao = (lado) => !!(lado?.ativo && lado.midias?.length);
 
@@ -10,6 +13,17 @@ export default function PainelPsf() {
   const config = usePainelConfig();
   // Navegadores só deixam vídeo tocar com som depois de um toque na própria página.
   const [somLiberado, setSomLiberado] = useState(false);
+
+  // Sonda: se o navegador já deixa tocar com som (TV em kiosk com autoplay liberado), dispensa o toque.
+  useEffect(() => {
+    let vivo = true;
+    try {
+      const sonda = new Audio(AUDIO_MUDO);
+      sonda.volume = 0;
+      Promise.resolve(sonda.play()).then(() => vivo && setSomLiberado(true)).catch(() => {});
+    } catch (_) { /* sem suporte a áudio: fica o botão */ }
+    return () => { vivo = false; };
+  }, []);
   const lados = config?.lados || {};
   const pedirToque = !somLiberado && (temProgramacao(lados.esquerda) || temProgramacao(lados.direita));
 

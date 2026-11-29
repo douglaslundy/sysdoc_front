@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { attendanceApi } from "../../../services/attendanceApi";
+import { avisarChamada } from "../../painelPublico/avisoChamada";
 
 const DEFAULT_POLL_MS = 10000;
 const MIN_POLL_MS = 5000;
@@ -77,6 +78,7 @@ export default function AttendancePanel() {
 
           if (callKey && callKey !== lastAnnouncedRef.current) {
             lastAnnouncedRef.current = callKey;
+            avisarChamada();
             playBell().finally(() => speakCall(currentCall));
           }
 
