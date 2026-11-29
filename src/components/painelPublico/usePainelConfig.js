@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 
-const PADRAO = { pagina_url: '/painel-psf', esquerda_url: '/painel-esus', direita_url: '/transparency/medicines-panel', largura_esquerda: 60 };
+const LADO_DESLIGADO = { ativo: false, tempo_ocioso_s: 30, cnes: null, midias: [] };
+const PADRAO = {
+  pagina_url: '/painel-psf', esquerda_url: '/painel-esus', direita_url: '/transparency/medicines-panel', largura_esquerda: 60,
+  lados: { esquerda: LADO_DESLIGADO, direita: LADO_DESLIGADO },
+};
 
 /** Configuração do painel público (leitura sem login). Em falha de rede usa o padrão. */
 export function usePainelConfig() {
