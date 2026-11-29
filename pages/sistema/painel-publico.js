@@ -6,6 +6,7 @@ import { CampoTexto } from "../../src/components/ui/campos";
 import { Card, CardContent } from "../../src/components/ui/card";
 import { api } from "../../src/services/api";
 import { apontaParaPainelPublico } from "../../src/components/painelPublico/usePainelConfig";
+import ProgramacaoLadoAdmin from "../../src/components/painelPublico/ProgramacaoLadoAdmin";
 
 const SUGESTOES = ["/painel-psf", "/painel-esus", "/transparency/medicines-panel", "/attendance/panel", "/showqueue"];
 const URL_VALIDA = /^(\/(?!\/)|https?:\/\/)/i;
@@ -23,10 +24,17 @@ export default function PainelPublicoAdminPage() {
   const [msg, setMsg] = useState(null);
   const [salvando, setSalvando] = useState(false);
 
+  const [lados, setLados] = useState(null);
+
+  const carregarLados = () => api.get("/admin/painel-publico/lados")
+    .then((r) => setLados(r.data))
+    .catch(() => setMsg({ tom: "perigo", texto: "Não foi possível carregar a programação de mídia." }));
+
   useEffect(() => {
     api.get("/public/painel-publico", { publica: true })
       .then((r) => setForm(r.data))
       .catch(() => setMsg({ tom: "perigo", texto: "Não foi possível carregar a configuração." }));
+    carregarLados();
   }, []);
 
   const set = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
@@ -75,6 +83,14 @@ export default function PainelPublicoAdminPage() {
           </form>
         </CardContent>
       </Card>
+      {lados && (
+        <div className="mt-6 grid gap-4">
+          <h2 className="text-lg font-semibold text-foreground">Programação de mídia do Painel PSF</h2>
+          <p className="text-sm text-muted-foreground">Vídeos e imagens aparecem quando o painel de senha fica sem chamar ninguém pelo tempo definido. Na chamada, o painel volta para a frente e o vídeo continua tocando por trás, com o som baixo.</p>
+          <ProgramacaoLadoAdmin lado="esquerda" titulo="Coluna da esquerda" url={form.esquerda_url} dados={lados.esquerda} onMudou={carregarLados} />
+          <ProgramacaoLadoAdmin lado="direita" titulo="Coluna da direita" url={form.direita_url} dados={lados.direita} onMudou={carregarLados} />
+        </div>
+      )}
     </div>
   );
 }
