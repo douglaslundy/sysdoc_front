@@ -26,7 +26,7 @@ import { Interruptor } from "../../src/components/ui/interruptor";
 import { Paginacao } from "../../src/components/ui/paginacao";
 import { Pilula, tomDaCor } from "../../src/components/ui/pilula";
 import { ActionEditButton } from "../../src/components/actions";
-import { FREQUENCIAS, GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, gatilhosDoAlerta, rotuloGatilhos, textoParaTelefones, usaAgenda, usaVariosGatilhos } from "../../src/components/alertas/alertasPessoa";
+import { FREQUENCIAS, GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, formatarTelefones, gatilhosDoAlerta, rotuloGatilhos, textoParaTelefones, usaAgenda, usaVariosGatilhos } from "../../src/components/alertas/alertasPessoa";
 import { StatCard } from "../../src/components/ui/stat-card";
 
 const routes = {
@@ -833,7 +833,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
       variaveis: Array.isArray(alert.variaveis) ? alert.variaveis : [],
       padrao_template: alert.padrao_template || null,
       alvo_documento: alert.alvo_documento || "",
-      telefones: Array.isArray(alert.telefones) ? alert.telefones.join(", ") : "",
+      telefones: Array.isArray(alert.telefones) ? formatarTelefones(alert.telefones.join(", ")) : "",
       horario: alert.horario || "",
     });
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1713,10 +1713,11 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
                 <CampoTexto
                   id="al-telefones"
                   label="WhatsApp para avisar (opcional)"
-                  placeholder="Ex.: 35984297193, 35999990000"
+                  placeholder="Ex.: (35) 98429-7193, (35) 99999-0000"
                   value={alertForm.telefones}
                   onChange={(e) => { const v = e.target.value; setAlertForm((prev) => ({ ...prev, telefones: v })); }}
-                  dica="Números com DDD, separados por vírgula. Recebem além dos destinatários abaixo."
+                  onBlur={(e) => { const v = formatarTelefones(e.target.value); setAlertForm((prev) => ({ ...prev, telefones: v })); }}
+                  dica="DDD + número, separados por vírgula. O 55 é opcional. Recebem além dos destinatários abaixo."
                 />
               </div>
               {usaAgenda(alertForm.modulo) ? (

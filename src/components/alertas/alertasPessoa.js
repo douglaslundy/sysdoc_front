@@ -64,11 +64,30 @@ export const rotuloGatilhos = (alerta) => {
   return gatilhosDoAlerta(alerta).map((g) => opcoes.find((o) => o.value === g)?.label || g).join(', ');
 };
 
+// O 55 do Brasil é opcional: com ou sem ele, guarda DDD + número (o back põe o 55 no envio).
+const semDdi = (digitos) => (/^55\d{10,11}$/.test(digitos) ? digitos.slice(2) : digitos);
+
 export const textoParaTelefones = (texto) =>
   String(texto || '')
     .split(/[,;\n]+/)
-    .map((t) => t.replace(/\D+/g, ''))
+    .map((t) => semDdi(t.replace(/\D+/g, '')))
     .filter(Boolean);
+
+/** Máscara (35) 98429-7193 em cada número da lista; número incompleto fica como foi digitado. */
+export const mascaraTelefone = (texto) => {
+  const d = semDdi(String(texto || '').replace(/\D+/g, ''));
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return d;
+};
+
+export const formatarTelefones = (texto) =>
+  String(texto || '')
+    .split(/[,;\n]+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map(mascaraTelefone)
+    .join(', ');
 
 /** Cópia editável de qualquer alerta: sempre um alerta novo e personalizado. */
 export const duplicarAlerta = (alerta, formInicial) => ({
