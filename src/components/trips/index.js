@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { parseISO, format } from "date-fns";
-import { Copy, Download, File, Printer, Search, Users } from "lucide-react";
+import { Copy, Download, File, MessageCircle, Printer, Search, Users } from "lucide-react";
 import { ActionCreateFab, ActionDeleteButton, ActionEditButton, ActionViewButton } from "../actions";
 import TripModal from "../modal/trips";
 import TripClientsModal from "../modal/trips/clients";
@@ -19,6 +19,9 @@ import AlertModal from "../messagesModal";
 import BasicDatePicker from "../inputs/datePicker";
 import { AuthContext } from "../../contexts/AuthContext";
 import { Button } from "../ui/button";
+import { Banner } from "../ui/banner";
+import { useConfirmacao } from "../ui/confirmacao";
+import { api } from "../../services/api";
 import { CampoDeBusca } from "../ui/campo-de-busca";
 import { CampoTexto } from "../ui/campos";
 import { Dialogo, DialogoCabecalho, DialogoRodape } from "../ui/dialogo";
@@ -117,6 +120,36 @@ export default function Trips() {
       confirm: excludeTripFetch(trip),
     });
     dispatch(changeTitleAlert(`A viagem ${trip.id} foi excluída com sucesso!`));
+  };
+
+  const [confirmarAviso, dialogoAviso] = useConfirmacao();
+  const [avisando, setAvisando] = useState(false);
+  const [avisoMotoristas, setAvisoMotoristas] = useState(null);
+
+  // Manda a cada motorista as viagens DELE com saída hoje (o back escolhe as viagens; a data do filtro não importa).
+  const avisarMotoristas = async () => {
+    const ok = await confirmarAviso({
+      titulo: "Avisar motoristas",
+      mensagem: "Cada motorista com viagem hoje vai receber no WhatsApp a rota, o horário de saída e a quantidade de pessoas das suas viagens.",
+      confirmar: "Enviar",
+    });
+    if (!ok) return;
+    setAvisando(true);
+    setAvisoMotoristas(null);
+    try {
+      const { data } = await api.post("/trips/avisar-motoristas");
+      const semFone = data.sem_telefone?.length ? ` Sem telefone no cadastro: ${data.sem_telefone.join(", ")}.` : "";
+      setAvisoMotoristas({
+        tom: data.viagens === 0 ? "info" : semFone ? "alerta" : "sucesso",
+        texto: data.viagens === 0
+          ? "Nenhuma viagem com motorista para hoje."
+          : `${data.avisados} motorista(s) avisado(s) sobre ${data.viagens} viagem(ns) de hoje.${semFone}`,
+      });
+    } catch (e) {
+      setAvisoMotoristas({ tom: "perigo", texto: e?.response?.data?.message || "Não foi possível avisar os motoristas." });
+    } finally {
+      setAvisando(false);
+    }
   };
 
   const getTripsPerDate = () => {
@@ -300,6 +333,9 @@ export default function Trips() {
           </Button>
         </>
       )}
+      <Button type="button" variant="outline" size="sm" title="Envia no WhatsApp de cada motorista as viagens dele de hoje" disabled={avisando} onClick={avisarMotoristas}>
+        <MessageCircle /> {avisando ? "Avisando..." : "Avisar motoristas (hoje)"}
+      </Button>
       <Button type="button" variant="success" size="icon" title="Imprimir mapa de viagens" aria-label="imprimir-mapa" disabled={semViagens} onClick={() => tripsPDF(allTrips)}>
         <Printer />
       </Button>
@@ -321,6 +357,12 @@ export default function Trips() {
     >
       <AlertModal />
       <SwitchModal option={option} />
+      {dialogoAviso}
+      {avisoMotoristas && (
+        <div className="mt-3">
+          <Banner tom={avisoMotoristas.tom} onDispensar={() => setAvisoMotoristas(null)}>{avisoMotoristas.texto}</Banner>
+        </div>
+      )}
 
       {trips?.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
