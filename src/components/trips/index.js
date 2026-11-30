@@ -51,6 +51,14 @@ export const getRouteTitleText = (route) => {
   return routeText || "ROTA NÃO ATRIBUÍDA";
 };
 
+/** Amanhã pelo relógio local: `iso` (AAAA-MM-DD) vai para a API, `br` (DD/MM/AAAA) aparece no botão. */
+export const dataDeAmanha = (hoje = new Date()) => {
+  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return { iso: `${d.getFullYear()}-${mm}-${dd}`, br: `${dd}/${mm}/${d.getFullYear()}` };
+};
+
 const SwitchModal = ({ option }) => {
   switch (option) {
     case "addCli":
@@ -127,23 +135,25 @@ export default function Trips() {
   const [avisoMotoristas, setAvisoMotoristas] = useState(null);
 
   // Manda a cada motorista as viagens DELE com saída amanhã (a lista do dia seguinte fecha à tarde; o back escolhe as viagens).
+  // A data mostrada no botão vai junto: o back recusa se ela não for a de amanhã (página aberta de um dia para o outro).
+  const amanha = dataDeAmanha();
   const avisarMotoristas = async () => {
     const ok = await confirmarAviso({
-      titulo: "Avisar motoristas",
-      mensagem: "Cada motorista com viagem amanhã vai receber no WhatsApp a rota, o horário de saída e a quantidade de pessoas das suas viagens.",
-      confirmar: "Enviar",
+      titulo: `Avisar motoristas — viagens de ${amanha.br}`,
+      mensagem: `Cada motorista com viagem em ${amanha.br} (amanhã) vai receber no WhatsApp a rota, o horário de saída e a quantidade de pessoas das suas viagens.`,
+      confirmar: `Enviar viagens de ${amanha.br}`,
     });
     if (!ok) return;
     setAvisando(true);
     setAvisoMotoristas(null);
     try {
-      const { data } = await api.post("/trips/avisar-motoristas");
+      const { data } = await api.post("/trips/avisar-motoristas", { data: amanha.iso });
       const semFone = data.sem_telefone?.length ? ` Sem telefone no cadastro: ${data.sem_telefone.join(", ")}.` : "";
       setAvisoMotoristas({
         tom: data.viagens === 0 ? "info" : semFone ? "alerta" : "sucesso",
         texto: data.viagens === 0
-          ? "Nenhuma viagem com motorista para amanhã."
-          : `${data.avisados} motorista(s) avisado(s) sobre ${data.viagens} viagem(ns) de amanhã.${semFone}`,
+          ? `Nenhuma viagem com motorista para ${amanha.br}.`
+          : `${data.avisados} motorista(s) avisado(s) sobre ${data.viagens} viagem(ns) de ${amanha.br}.${semFone}`,
       });
     } catch (e) {
       setAvisoMotoristas({ tom: "perigo", texto: e?.response?.data?.message || "Não foi possível avisar os motoristas." });
@@ -333,8 +343,8 @@ export default function Trips() {
           </Button>
         </>
       )}
-      <Button type="button" variant="outline" size="sm" title="Envia no WhatsApp de cada motorista as viagens dele de amanhã" disabled={avisando} onClick={avisarMotoristas}>
-        <MessageCircle /> {avisando ? "Avisando..." : "Avisar motoristas (amanhã)"}
+      <Button type="button" variant="outline" size="sm" title={`Envia no WhatsApp de cada motorista as viagens dele de ${amanha.br} (amanhã)`} disabled={avisando} onClick={avisarMotoristas}>
+        <MessageCircle /> {avisando ? "Avisando..." : `Avisar motoristas — viagens de ${amanha.br}`}
       </Button>
       <Button type="button" variant="success" size="icon" title="Imprimir mapa de viagens" aria-label="imprimir-mapa" disabled={semViagens} onClick={() => tripsPDF(allTrips)}>
         <Printer />
