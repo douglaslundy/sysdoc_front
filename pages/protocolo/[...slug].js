@@ -26,7 +26,7 @@ import { Interruptor } from "../../src/components/ui/interruptor";
 import { Paginacao } from "../../src/components/ui/paginacao";
 import { Pilula, tomDaCor } from "../../src/components/ui/pilula";
 import { ActionEditButton } from "../../src/components/actions";
-import { GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, textoParaTelefones } from "../../src/components/alertas/alertasPessoa";
+import { FREQUENCIAS, GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, textoParaTelefones, usaAgenda } from "../../src/components/alertas/alertasPessoa";
 import { StatCard } from "../../src/components/ui/stat-card";
 
 const routes = {
@@ -71,6 +71,7 @@ const initialAlertForm = {
   prevenir_duplicidade: true,
   alvo_documento: "",
   telefones: "",
+  horario: "",
 };
 
 const protocolUnitTypeOptions = [
@@ -789,6 +790,8 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
         destinatarios: normalizeStringList(alertForm.destinatarios),
         alvo_documento: exigeAlvo(alertForm.modulo) ? alertForm.alvo_documento : null,
         telefones: textoParaTelefones(alertForm.telefones),
+        // Agendado (e-SUS): o select já mostra "Diária"/07:00 mesmo com o campo vazio; manda o que aparece.
+        ...(usaAgenda(alertForm.modulo) ? { frequencia: FREQUENCIAS.some((f) => f.value === alertForm.frequencia) ? alertForm.frequencia : "diaria", horario: alertForm.horario || "07:00" } : {}),
       };
       if (id) {
         await api.put(`/protocolos/alertas/${id}`, corpo);
@@ -828,6 +831,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
       padrao_template: alert.padrao_template || null,
       alvo_documento: alert.alvo_documento || "",
       telefones: Array.isArray(alert.telefones) ? alert.telefones.join(", ") : "",
+      horario: alert.horario || "",
     });
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -1700,14 +1704,39 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
                   dica="Números com DDD, separados por vírgula. Recebem além dos destinatários abaixo."
                 />
               </div>
-              <div className="md:col-span-6">
-                <CampoTexto
-                  id="al-frequencia"
-                  label="Frequência"
-                  value={alertForm.frequencia}
-                  onChange={(e) => setAlertForm((prev) => ({ ...prev, frequencia: e.target.value }))}
-                />
-              </div>
+              {usaAgenda(alertForm.modulo) ? (
+                <>
+                  <div className="md:col-span-3">
+                    <CampoSelecao
+                      id="al-frequencia"
+                      label="Frequência da varredura"
+                      value={FREQUENCIAS.some((f) => f.value === alertForm.frequencia) ? alertForm.frequencia : "diaria"}
+                      onChange={(e) => { const v = e.target.value; setAlertForm((prev) => ({ ...prev, frequencia: v })); }}
+                    >
+                      {FREQUENCIAS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                    </CampoSelecao>
+                  </div>
+                  <div className="md:col-span-3">
+                    <CampoTexto
+                      id="al-horario"
+                      label="A partir de (horário)"
+                      type="time"
+                      value={alertForm.horario || "07:00"}
+                      onChange={(e) => { const v = e.target.value; setAlertForm((prev) => ({ ...prev, horario: v })); }}
+                      dica="Roda na 1ª chamada do cron depois deste horário."
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="md:col-span-6">
+                  <CampoTexto
+                    id="al-frequencia"
+                    label="Frequência"
+                    value={alertForm.frequencia}
+                    onChange={(e) => setAlertForm((prev) => ({ ...prev, frequencia: e.target.value }))}
+                  />
+                </div>
+              )}
               <div className="md:col-span-4">
                 <MultiSelectField
                   label="Motores de envio"

@@ -4,6 +4,13 @@
 export const MODULOS_PESSOA = [
   { value: 'acesso', label: 'Acesso ao sistema' },
   { value: 'cidadao', label: 'Cidadão' },
+  { value: 'esus', label: 'e-SUS (serviços do cidadão)' },
+];
+
+export const FREQUENCIAS = [
+  { value: 'diaria', label: 'Diária' },
+  { value: 'semanal', label: 'Semanal' },
+  { value: 'mensal', label: 'Mensal' },
 ];
 
 export const GATILHOS_PESSOA = {
@@ -24,9 +31,26 @@ export const GATILHOS_PESSOA = {
     { value: 'cidadao_atendimento_iniciado', label: 'Atendimento iniciado' },
     { value: 'cidadao_exame_pedido', label: 'Pedido de exame' },
   ],
+  // Varredura agendada da base do e-SUS (webhook do cron). Mesmos valores de config/alert_catalog.php (esus_gatilhos).
+  esus: [
+    { value: 'esus_qualquer', label: 'Qualquer serviço' },
+    { value: 'esus_atendimento_medico', label: 'Consulta médica' },
+    { value: 'esus_atendimento_enfermagem', label: 'Consulta de enfermagem' },
+    { value: 'esus_atendimento_nutricao', label: 'Consulta de nutrição' },
+    { value: 'esus_atendimento_outros', label: 'Atendimento de outros profissionais' },
+    { value: 'esus_visita_domiciliar', label: 'Visita domiciliar' },
+    { value: 'esus_odonto', label: 'Atendimento odontológico' },
+    { value: 'esus_vacina', label: 'Vacinação' },
+    { value: 'esus_procedimento', label: 'Procedimento' },
+    { value: 'esus_atividade_coletiva', label: 'Atividade coletiva' },
+    { value: 'esus_cadastro_atualizado', label: 'Cadastro atualizado' },
+  ],
 };
 
-export const exigeAlvo = (modulo) => modulo === 'acesso' || modulo === 'cidadao';
+export const exigeAlvo = (modulo) => modulo === 'acesso' || modulo === 'cidadao' || modulo === 'esus';
+
+/** Alerta que roda por agenda (frequência + horário) em vez de reagir a uma ação. */
+export const usaAgenda = (modulo) => modulo === 'esus';
 
 export const textoParaTelefones = (texto) =>
   String(texto || '')
