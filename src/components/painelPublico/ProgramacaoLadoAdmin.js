@@ -21,7 +21,7 @@ const nomeArquivo = (m) => (m.arquivo ? m.arquivo.split('/').pop() : m.url);
 
 /** Programação de mídia de um lado do Painel PSF: liga/desliga, tempo ocioso, CNES e lista de itens. */
 export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou }) {
-  const [form, setForm] = useState({ ativo: false, tempo_ocioso_s: 30, cnes: '' });
+  const [form, setForm] = useState({ ativo: false, tempo_ocioso_s: 30, cnes: '', volume_midia: 100, volume_fundo: 15 });
   const [novo, setNovo] = useState({ tipo: 'youtube', url: '', arquivo: null, duracao_s: 10 });
   const [progresso, setProgresso] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -29,14 +29,21 @@ export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou
   const [confirmar, dialogoConfirmacao] = useConfirmacao();
 
   useEffect(() => {
-    setForm({ ativo: !!dados?.ativo, tempo_ocioso_s: dados?.tempo_ocioso_s ?? 30, cnes: dados?.cnes || '' });
-  }, [dados?.ativo, dados?.tempo_ocioso_s, dados?.cnes]);
+    setForm({
+      ativo: !!dados?.ativo, tempo_ocioso_s: dados?.tempo_ocioso_s ?? 30, cnes: dados?.cnes || '',
+      volume_midia: dados?.volume_midia ?? 100, volume_fundo: dados?.volume_fundo ?? 15,
+    });
+  }, [dados?.ativo, dados?.tempo_ocioso_s, dados?.cnes, dados?.volume_midia, dados?.volume_fundo]);
 
   const midias = dados?.midias || [];
   const externa = ehUrlExterna(url);
   const tempo = Number(form.tempo_ocioso_s);
   const tempoInvalido = !Number.isInteger(tempo) || tempo < 5 || tempo > 600;
   const cnesInvalido = externa && form.cnes !== '' && !/^\d{7}$/.test(form.cnes);
+  const volMidia = Number(form.volume_midia);
+  const volFundo = Number(form.volume_fundo);
+  const volInvalido = (v) => !Number.isInteger(v) || v < 0 || v > 100;
+  const volumesInvalidos = volInvalido(volMidia) || volInvalido(volFundo);
   const prefixo = `prog-${lado}`;
 
   const executar = async (acao, sucesso) => {
@@ -58,6 +65,7 @@ export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou
     e.preventDefault();
     executar(() => api.put(`/admin/painel-publico/lados/${lado}`, {
       ativo: form.ativo, tempo_ocioso_s: tempo, cnes: externa && form.cnes ? form.cnes : null,
+      volume_midia: volMidia, volume_fundo: volFundo,
     }), 'Programação salva.');
   };
 
@@ -116,14 +124,22 @@ export default function ProgramacaoLadoAdmin({ lado, titulo, url, dados, onMudou
               dica="Também é o tempo que o painel fica na frente depois de cada chamada." />
             {externa && (
               <>
-                <CampoTexto id={`${prefixo}-cnes`} label="CNES da unidade (painel externo)" inputMode="numeric" maxLength={7}
+                <CampoTexto id={`${prefixo}-cnes`} label="CNES da unidade (opcional)" inputMode="numeric" maxLength={7}
                   value={form.cnes} onChange={campoLado('cnes')}
                   erro={cnesInvalido ? 'O CNES tem 7 dígitos.' : null}
-                  dica="Usado para perceber as chamadas pelo banco do e-SUS (atraso de até 5 s)." />
-                {!form.cnes && <Banner tom="alerta">Sem CNES, este lado não volta ao painel quando houver chamada.</Banner>}
+                  dica="O painel do e-SUS avisa sozinho no bip da chamada. Preencha só se ele deixar de avisar (reserva pelo banco do e-SUS, atraso de até 5 s)." />
               </>
             )}
-            <div><Button type="submit" disabled={ocupado || tempoInvalido || cnesInvalido}>Salvar lado</Button></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoTexto id={`${prefixo}-vol-midia`} label="Volume com o vídeo na tela (%)" type="number" min={0} max={100}
+                value={form.volume_midia} onChange={campoLado('volume_midia')}
+                erro={volInvalido(volMidia) ? 'De 0 a 100.' : null} />
+              <CampoTexto id={`${prefixo}-vol-fundo`} label="Volume com o painel na frente (%)" type="number" min={0} max={100}
+                value={form.volume_fundo} onChange={campoLado('volume_fundo')}
+                erro={volInvalido(volFundo) ? 'De 0 a 100.' : null}
+                dica="O vídeo continua tocando por trás; 0 deixa mudo enquanto a senha aparece." />
+            </div>
+            <div><Button type="submit" disabled={ocupado || tempoInvalido || cnesInvalido || volumesInvalidos}>Salvar lado</Button></div>
           </form>
 
           <div className="grid gap-2">

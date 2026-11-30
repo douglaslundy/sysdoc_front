@@ -28,7 +28,10 @@ export function reduzir(estado, acao, midias) {
   }
 }
 
-export const volumePara = (modo) => (modo === 'midia' ? 1 : 0.15);
+const fracao = (valor, padrao) => Math.min(100, Math.max(0, Number.isFinite(valor) ? valor : padrao)) / 100;
+
+/** Volume do vídeo: com ele na tela (volume_midia) ou tocando por trás do painel (volume_fundo), 0–100. */
+export const volumePara = (modo, prog = {}) => (modo === 'midia' ? fracao(prog.volume_midia, 100) : fracao(prog.volume_fundo, 15));
 
 /** Compara os "em atendimento" com a leitura anterior; a primeira leitura (anteriores=null) nunca é chamada. */
 export function novosChamados(anteriores, recentes) {

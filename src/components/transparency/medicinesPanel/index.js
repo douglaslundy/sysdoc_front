@@ -1,10 +1,16 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useContext, useEffect, useState } from 'react';
+import { ColorModeContext } from '../../../contexts/ThemeContext';
 import { api } from '../../../services/api';
 import PublicThemeToggle from '../PublicThemeToggle';
 
 const HEADER_HEIGHT = 124;
 const COLUMN_HEADER_HEIGHT = 56;
-const PANEL_CONTENT_OFFSET = HEADER_HEIGHT + COLUMN_HEADER_HEIGHT + 40;
+const LIST_GAP = 2; // respiro entre o título das colunas e a lista que sobe
+const PANEL_CONTENT_OFFSET = HEADER_HEIGHT + COLUMN_HEADER_HEIGHT + 40 + LIST_GAP;
+
+// Tema claro com as cores do painel de chamadas do e-SUS: azul #0051a2 e branco.
+const TEMA_CLARO_ESUS = { '--background': '#ffffff', '--card': '#ffffff', '--border': '#d3d4dd' };
+const CABECALHO_CLARO_ESUS = { '--surface': '#0051a2', '--foreground': '#ffffff', '--muted-foreground': '#dbe6f5', '--border': '#0051a2' };
 const SCROLL_DURATION_SECONDS = 240;
 
 const getColumnAnimation = (itemsCount) => {
@@ -35,6 +41,7 @@ const formatDateTime = (value) => {
 
 export default function MedicinesPanel() {
   const [data, setData] = useState({ items: [], reference_date: '', last_update_at: null });
+  const claro = useContext(ColorModeContext)?.mode !== 'dark';
 
   const loadData = () => {
     api.get('/public/pharmacy/medicines/panel')
@@ -73,11 +80,11 @@ export default function MedicinesPanel() {
   );
 
   return (
-    <div className="h-screen overflow-hidden">
+    <div className="h-screen overflow-hidden bg-background" style={claro ? TEMA_CLARO_ESUS : undefined}>
       <PublicThemeToggle />
       <header
-        className="relative z-[2] flex flex-col justify-end border-b border-border bg-surface px-6 pt-6 pb-[5px]"
-        style={{ height: `${HEADER_HEIGHT}px` }}
+        className="relative z-[2] flex flex-col justify-end border-b border-border bg-surface px-6 pt-6 pb-[5px] text-foreground"
+        style={{ height: `${HEADER_HEIGHT}px`, ...(claro ? CABECALHO_CLARO_ESUS : {}) }}
       >
         <h1 className="mb-2 pr-12 font-display text-3xl leading-tight font-extrabold">
           Painel de Disponibilidade de Medicamentos
@@ -96,7 +103,7 @@ export default function MedicinesPanel() {
           ))}
         </div>
 
-        <div className="overflow-hidden" style={{ height: `calc(100vh - ${PANEL_CONTENT_OFFSET}px)` }}>
+        <div className="overflow-hidden" style={{ marginTop: `${LIST_GAP}px`, height: `calc(100vh - ${PANEL_CONTENT_OFFSET}px)` }}>
           <div className="grid h-full grid-cols-2 gap-4">
             {columns.map((column) => {
               const shouldLoop = column.items.length > 8;

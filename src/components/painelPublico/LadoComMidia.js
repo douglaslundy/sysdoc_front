@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { painelEsusPublicApi } from '../../services/painelEsusApi';
-import { ehAvisoDeChamada } from './avisoChamada';
+import { ehAvisoDeChamada, origemDe } from './avisoChamada';
 import { Moldura } from './Moldura';
 import PlayerMidia from './PlayerMidia';
 import { estadoInicial, ehUrlExterna, novosChamados, reduzir, volumePara } from './programacao';
@@ -38,15 +38,17 @@ export default function LadoComMidia({ url, titulo, programacao, somLiberado }) 
     return () => clearTimeout(t);
   }, [temMidia, estado.modo, seqChamada, tempoMs]);
 
-  // Painel do SysDoc (mesmo site): ele avisa por postMessage no instante em que anuncia.
+  // Painel avisa por postMessage no instante da chamada: o do SysDoc ao anunciar; o do e-SUS no bip
+  // (script incluído pelo nginx do servidor do e-SUS). Aceita só do iframe deste lado e da origem dele.
+  const origem = origemDe(url);
   useEffect(() => {
-    if (!temMidia || externa) return undefined;
-    const ouvir = (e) => { if (ehAvisoDeChamada(e, iframeRef.current?.contentWindow)) chamar(); };
+    if (!temMidia) return undefined;
+    const ouvir = (e) => { if (ehAvisoDeChamada(e, iframeRef.current?.contentWindow, origem)) chamar(); };
     window.addEventListener('message', ouvir);
     return () => window.removeEventListener('message', ouvir);
-  }, [temMidia, externa, chamar]);
+  }, [temMidia, origem, chamar]);
 
-  // Painel externo (e-SUS): não dá para enxergar o iframe; detecta pelo banco do e-SUS via CNES.
+  // Reserva para painel externo sem o script: com CNES configurado, detecta pelo banco do e-SUS.
   useEffect(() => {
     if (!temMidia || !externa || !cnes) return undefined;
     let anteriores = null;
@@ -92,7 +94,7 @@ export default function LadoComMidia({ url, titulo, programacao, somLiberado }) 
           key={`${midia.id}-${rodada}`}
           midia={midia}
           visivel={naFrente}
-          volume={volumePara(estado.modo)}
+          volume={volumePara(estado.modo, programacao)}
           somLiberado={somLiberado}
           repetir={midias.length === 1}
           onFim={() => avancar('fim')}
