@@ -26,6 +26,7 @@ import { Interruptor } from "../../src/components/ui/interruptor";
 import { Paginacao } from "../../src/components/ui/paginacao";
 import { Pilula, tomDaCor } from "../../src/components/ui/pilula";
 import { ActionEditButton } from "../../src/components/actions";
+import { GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, textoParaTelefones } from "../../src/components/alertas/alertasPessoa";
 import { StatCard } from "../../src/components/ui/stat-card";
 
 const routes = {
@@ -68,6 +69,8 @@ const initialAlertForm = {
   frequencia: "",
   ativo: true,
   prevenir_duplicidade: true,
+  alvo_documento: "",
+  telefones: "",
 };
 
 const protocolUnitTypeOptions = [
@@ -89,9 +92,11 @@ const alertModuleOptions = [
   { value: "sistema", label: "Sistema" },
   { value: "os", label: "Ordem de serviço" },
   { value: "vigilancia", label: "Vigilância" },
+  ...MODULOS_PESSOA,
 ];
 
 const alertTriggerOptions = {
+  ...GATILHOS_PESSOA,
   protocolo: [
     { value: "protocolo_criado", label: "Protocolo criado" },
     { value: "protocolo_recebido", label: "Protocolo recebido" },
@@ -782,6 +787,8 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
         condicoes: normalizeStringList(alertForm.condicoes),
         canais: normalizeStringList(alertForm.canais),
         destinatarios: normalizeStringList(alertForm.destinatarios),
+        alvo_documento: exigeAlvo(alertForm.modulo) ? alertForm.alvo_documento : null,
+        telefones: textoParaTelefones(alertForm.telefones),
       };
       if (id) {
         await api.put(`/protocolos/alertas/${id}`, corpo);
@@ -819,8 +826,16 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
       prevenir_duplicidade: Boolean(alert.prevenir_duplicidade),
       variaveis: Array.isArray(alert.variaveis) ? alert.variaveis : [],
       padrao_template: alert.padrao_template || null,
+      alvo_documento: alert.alvo_documento || "",
+      telefones: Array.isArray(alert.telefones) ? alert.telefones.join(", ") : "",
     });
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Abre uma cópia no formulário: salva como alerta novo depois de trocar nome e ação.
+  const handleDuplicateAlert = (alert) => {
+    handleEditAlert(duplicarAlerta(alert, initialAlertForm));
+    setMessage("Cópia aberta no formulário: ajuste o nome e a ação e salve.");
   };
 
   const handleRestoreAlert = async () => {
@@ -1601,7 +1616,12 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
     { chave: "gatilho", titulo: "Gatilho", render: (alert) => alert.gatilho },
     { chave: "tipo", titulo: "Tipo", render: (alert) => <Pilula tom={alert.sistema ? "info" : "neutro"}>{alert.sistema ? "Mensagem do sistema" : "Personalizado"}</Pilula> },
     { chave: "status", titulo: "Status", render: (alert) => <Pilula tom={alert.ativo ? "sucesso" : "neutro"}>{alert.ativo ? "Ativo" : "Inativo"}</Pilula> },
-    { chave: "acoes", titulo: "Ações", render: (alert) => <ActionEditButton title="Editar texto e configuração" onClick={() => handleEditAlert(alert)} /> },
+    { chave: "acoes", titulo: "Ações", render: (alert) => (
+      <div className="flex items-center gap-2">
+        <ActionEditButton title="Editar texto e configuração" onClick={() => handleEditAlert(alert)} />
+        <Button type="button" size="xs" variant="outline" onClick={() => handleDuplicateAlert(alert)} aria-label={`Duplicar ${alert.nome}`}>Duplicar</Button>
+      </div>
+    ) },
   ];
 
   const renderAlerts = () => (
@@ -1657,6 +1677,28 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </CampoSelecao>
+              </div>
+              {exigeAlvo(alertForm.modulo) ? (
+                <div className="md:col-span-6">
+                  <CampoTexto
+                    id="al-alvo"
+                    label={alertForm.modulo === "acesso" ? "CPF do usuário monitorado" : "CPF ou cartão SUS do cidadão monitorado"}
+                    inputMode="numeric"
+                    value={alertForm.alvo_documento}
+                    onChange={(e) => { const v = e.target.value; setAlertForm((prev) => ({ ...prev, alvo_documento: v })); }}
+                    dica="Só esta pessoa dispara o alerta."
+                  />
+                </div>
+              ) : null}
+              <div className={exigeAlvo(alertForm.modulo) ? "md:col-span-6" : "md:col-span-12"}>
+                <CampoTexto
+                  id="al-telefones"
+                  label="WhatsApp para avisar (opcional)"
+                  placeholder="Ex.: 35984297193, 35999990000"
+                  value={alertForm.telefones}
+                  onChange={(e) => { const v = e.target.value; setAlertForm((prev) => ({ ...prev, telefones: v })); }}
+                  dica="Números com DDD, separados por vírgula. Recebem além dos destinatários abaixo."
+                />
               </div>
               <div className="md:col-span-6">
                 <CampoTexto
