@@ -26,7 +26,7 @@ import { Interruptor } from "../../src/components/ui/interruptor";
 import { Paginacao } from "../../src/components/ui/paginacao";
 import { Pilula, tomDaCor } from "../../src/components/ui/pilula";
 import { ActionEditButton } from "../../src/components/actions";
-import { FREQUENCIAS, GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, textoParaTelefones, usaAgenda } from "../../src/components/alertas/alertasPessoa";
+import { FREQUENCIAS, GATILHOS_PESSOA, MODULOS_PESSOA, duplicarAlerta, exigeAlvo, gatilhosDoAlerta, rotuloGatilhos, textoParaTelefones, usaAgenda, usaVariosGatilhos } from "../../src/components/alertas/alertasPessoa";
 import { StatCard } from "../../src/components/ui/stat-card";
 
 const routes = {
@@ -62,6 +62,7 @@ const initialAlertForm = {
   descricao: "",
   modulo: "protocolo",
   gatilho: "protocolo_criado",
+  gatilhos: [],
   condicoes: [],
   canais: ["whatsapp"],
   destinatarios: [],
@@ -790,6 +791,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
         destinatarios: normalizeStringList(alertForm.destinatarios),
         alvo_documento: exigeAlvo(alertForm.modulo) ? alertForm.alvo_documento : null,
         telefones: textoParaTelefones(alertForm.telefones),
+        ...(usaVariosGatilhos(alertForm.modulo) ? { gatilhos: alertForm.gatilhos?.length ? alertForm.gatilhos : [alertForm.gatilho] } : { gatilhos: undefined }),
         // Agendado (e-SUS): o select já mostra "Diária"/07:00 mesmo com o campo vazio; manda o que aparece.
         ...(usaAgenda(alertForm.modulo) ? { frequencia: FREQUENCIAS.some((f) => f.value === alertForm.frequencia) ? alertForm.frequencia : "diaria", horario: alertForm.horario || "07:00" } : {}),
       };
@@ -819,6 +821,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
       descricao: alert.descricao || "",
       modulo: alert.modulo || "protocolo",
       gatilho: alert.gatilho || "",
+      gatilhos: gatilhosDoAlerta(alert),
       condicoes: Array.isArray(alert.condicoes) ? alert.condicoes : [],
       canais: Array.isArray(alert.canais) ? alert.canais : [],
       destinatarios: Array.isArray(alert.destinatarios) ? alert.destinatarios : [],
@@ -1617,7 +1620,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
   const colunasAlertas = [
     { chave: "nome", titulo: "Nome", render: (alert) => alert.nome },
     { chave: "modulo", titulo: "Módulo", render: (alert) => alert.modulo },
-    { chave: "gatilho", titulo: "Gatilho", render: (alert) => alert.gatilho },
+    { chave: "gatilho", titulo: "Gatilho", render: (alert) => (usaVariosGatilhos(alert.modulo) ? rotuloGatilhos(alert) : alert.gatilho) },
     { chave: "tipo", titulo: "Tipo", render: (alert) => <Pilula tom={alert.sistema ? "info" : "neutro"}>{alert.sistema ? "Mensagem do sistema" : "Personalizado"}</Pilula> },
     { chave: "status", titulo: "Status", render: (alert) => <Pilula tom={alert.ativo ? "sucesso" : "neutro"}>{alert.ativo ? "Ativo" : "Inativo"}</Pilula> },
     { chave: "acoes", titulo: "Ações", render: (alert) => (
@@ -1662,6 +1665,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
                       ...prev,
                       modulo: value,
                       gatilho: getAlertTriggerOptions(value)[0]?.value || "",
+                      gatilhos: usaVariosGatilhos(value) ? [getAlertTriggerOptions(value)[0]?.value].filter(Boolean) : [],
                     }))
                   }
                 >
@@ -1671,6 +1675,16 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
                 </CampoSelecao>
               </div>
               <div className="md:col-span-6">
+                {usaVariosGatilhos(alertForm.modulo) ? (
+                <MultiSelectField
+                  label="Gatilhos (ações)"
+                  helperText="Marque uma ou mais ações; qualquer uma dispara o alerta."
+                  value={alertForm.gatilhos || []}
+                  onChange={(value) => setAlertForm((prev) => ({ ...prev, gatilhos: value, gatilho: value[0] || prev.gatilho }))}
+                  options={getAlertTriggerOptions(alertForm.modulo)}
+                  placeholder="Selecione as ações"
+                />
+                ) : (
                 <CampoSelecao
                   id="al-gatilho"
                   label="Gatilho"
@@ -1681,6 +1695,7 @@ export default function ProtocoloPage({ forcedMode = null } = {}) {
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </CampoSelecao>
+                )}
               </div>
               {exigeAlvo(alertForm.modulo) ? (
                 <div className="md:col-span-6">

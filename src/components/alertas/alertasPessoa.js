@@ -52,6 +52,18 @@ export const exigeAlvo = (modulo) => modulo === 'acesso' || modulo === 'cidadao'
 /** Alerta que roda por agenda (frequência + horário) em vez de reagir a uma ação. */
 export const usaAgenda = (modulo) => modulo === 'esus';
 
+/** Cidadão e e-SUS: um alerta pode ter várias ações (gatilhos); a 1ª vira o `gatilho` principal. */
+export const usaVariosGatilhos = (modulo) => modulo === 'cidadao' || modulo === 'esus';
+
+export const gatilhosDoAlerta = (alerta) =>
+  Array.isArray(alerta?.gatilhos) && alerta.gatilhos.length ? alerta.gatilhos : (alerta?.gatilho ? [alerta.gatilho] : []);
+
+/** Rótulos das ações, para a listagem. */
+export const rotuloGatilhos = (alerta) => {
+  const opcoes = GATILHOS_PESSOA[alerta?.modulo] || [];
+  return gatilhosDoAlerta(alerta).map((g) => opcoes.find((o) => o.value === g)?.label || g).join(', ');
+};
+
 export const textoParaTelefones = (texto) =>
   String(texto || '')
     .split(/[,;\n]+/)
@@ -69,4 +81,5 @@ export const duplicarAlerta = (alerta, formInicial) => ({
   padrao_template: null,
   alvo_documento: alerta.alvo_documento || '',
   telefones: Array.isArray(alerta.telefones) ? alerta.telefones : [],
+  gatilhos: gatilhosDoAlerta(alerta),
 });
