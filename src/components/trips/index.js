@@ -59,6 +59,15 @@ export const dataDeAmanha = (hoje = new Date()) => {
   return { iso: `${d.getFullYear()}-${mm}-${dd}`, br: `${dd}/${mm}/${d.getFullYear()}` };
 };
 
+/** Situação do aviso por WhatsApp da viagem: avisada = o motorista ATUAL recebeu (troca de motorista zera). */
+export const situacaoAvisoMotorista = (trip) => {
+  if (!trip?.driver_id) return { podeEnviar: false, avisado: false, texto: "Viagem sem motorista" };
+  const avisado = Number(trip.aviso_motorista_id) === Number(trip.driver_id);
+  if (!avisado) return { podeEnviar: true, avisado: false, texto: "Enviar esta viagem ao motorista no WhatsApp" };
+  const quando = trip.aviso_motorista_em ? ` em ${format(parseISO(trip.aviso_motorista_em), "dd/MM/yyyy HH:mm")}` : "";
+  return { podeEnviar: true, avisado: true, texto: `Motorista avisado${quando}. Clique para reenviar` };
+};
+
 const SwitchModal = ({ option }) => {
   switch (option) {
     case "addCli":
@@ -153,12 +162,33 @@ export default function Trips() {
         tom: data.viagens === 0 ? "info" : semFone ? "alerta" : "sucesso",
         texto: data.viagens === 0
           ? `Nenhuma viagem com motorista para ${amanha.br}.`
-          : `${data.avisados} motorista(s) avisado(s) sobre ${data.viagens} viagem(ns) de ${amanha.br}.${semFone}`,
+          : `${data.avisados} motorista(s) avisado(s) agora; ${data.ja_avisados ?? 0} já tinha(m) recebido e não recebeu(ram) de novo (${data.viagens} viagem(ns) de ${amanha.br}).${semFone}`,
       });
     } catch (e) {
       setAvisoMotoristas({ tom: "perigo", texto: e?.response?.data?.message || "Não foi possível avisar os motoristas." });
     } finally {
       setAvisando(false);
+    }
+  };
+
+  // Botão da linha: envia só esta viagem ao motorista dela (qualquer data); reenviar é permitido.
+  const avisarViagem = async (trip) => {
+    const situacao = situacaoAvisoMotorista(trip);
+    if (!situacao.podeEnviar) return;
+    const quando = trip.departure_date ? format(parseISO(trip.departure_date), "dd/MM/yyyy") : "";
+    const ok = await confirmarAviso({
+      titulo: `Enviar viagem de ${quando} ao motorista`,
+      mensagem: `${trip.driver?.name || "O motorista"} vai receber no WhatsApp só esta viagem (${getRouteTitleText(trip.route)}).${situacao.avisado ? ` Atenção: ${situacao.texto.split(".")[0].toLowerCase()}.` : ""}`,
+      confirmar: situacao.avisado ? "Reenviar" : "Enviar",
+    });
+    if (!ok) return;
+    setAvisoMotoristas(null);
+    try {
+      await api.post(`/trips/${trip.id}/avisar-motorista`);
+      setAvisoMotoristas({ tom: "sucesso", texto: `Viagem de ${quando} enviada a ${trip.driver?.name}.` });
+      dispatch(getAllTripsPerDate(dateBegin, dateEnd));
+    } catch (e) {
+      setAvisoMotoristas({ tom: "perigo", texto: e?.response?.data?.message || "Não foi possível enviar a viagem ao motorista." });
     }
   };
 
@@ -305,6 +335,14 @@ export default function Trips() {
             <Printer />
           </Button>
           <ActionEditButton title="Editar Viagem" onClick={() => handleGoTrip(trip)} />
+          {(() => {
+            const aviso = situacaoAvisoMotorista(trip);
+            return (
+              <Button type="button" variant={aviso.avisado ? "success" : "outline"} size="icon-sm" title={aviso.texto} aria-label={aviso.texto} disabled={!aviso.podeEnviar} onClick={() => avisarViagem(trip)}>
+                <MessageCircle />
+              </Button>
+            );
+          })()}
           <Button type="button" variant="secondary" size="icon-sm" title="Replicar Viagem" aria-label="Replicar Viagem" onClick={() => setReplicateTrip(trip)}>
             <Copy />
           </Button>
