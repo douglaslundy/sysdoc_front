@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { Banner } from "../src/components/ui/banner";
 import { Button } from "../src/components/ui/button";
@@ -11,6 +11,7 @@ import { useConfirmacao } from "../src/components/ui/confirmacao";
 import { Dialogo, DialogoCabecalho, DialogoRodape, DialogoTitulo } from "../src/components/ui/dialogo";
 import { Pilula, tomDaCor } from "../src/components/ui/pilula";
 import { api } from "../src/services/api";
+import { AuthContext } from "../src/contexts/AuthContext";
 import CampoSecretariaObrigatorio, { useSecretariaObrigatoria } from "../src/components/secretaria/CampoSecretariaObrigatorio";
 import PeticaoChips from "../src/components/kanban/PeticaoChips";
 import AutorizacaoDialog, { idDaSolicitacao } from "../src/components/cadastroSolicitacoes/AutorizacaoDialog";
@@ -142,7 +143,9 @@ function KanbanCard({ item, onOpen, onDragStart, dragging, onOpenFiscalizacao })
       </div>
 
       <div className="mt-2 flex min-w-0 flex-wrap gap-2">
-        <Pilula tom="neutro" contorno>{`Prioridade: ${item.prioridade || "normal"}`}</Pilula>
+        {String(item.prioridade || "").toLowerCase() === "urgente"
+          ? <Pilula tom="perigo">Prioridade: urgente</Pilula>
+          : <Pilula tom="neutro" contorno>{`Prioridade: ${item.prioridade || "normal"}`}</Pilula>}
         {item.protocol ? <Pilula tom="sucesso">{item.protocol.numero}</Pilula> : null}
       </div>
 
@@ -433,6 +436,9 @@ export default function KanbanPage() {
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const { profile, user } = useContext(AuthContext);
+  const isAdmin = profile === "admin";
+  const [donoFilter, setDonoFilter] = useState("todos");
   const [items, setItems] = useState([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [protocolDialogOpen, setProtocolDialogOpen] = useState(false);
@@ -472,9 +478,12 @@ export default function KanbanPage() {
           .some((value) => String(value).toLowerCase().includes(term));
       const matchesPriority = !priorityFilter || String(item.prioridade || "").toLowerCase() === priorityFilter;
       const matchesStatus = !statusFilter || String(item.status || "").toLowerCase() === statusFilter;
-      return matchesSearch && matchesPriority && matchesStatus;
+      // "Meus": criei o card/protocolo ou sou o responsável.
+      const matchesDono = !isAdmin || donoFilter !== "meus" ||
+        [item.created_by_id, item.responsavel_id, item.protocol?.criado_por_id].some((id) => id != null && String(id) === String(user));
+      return matchesSearch && matchesPriority && matchesStatus && matchesDono;
     });
-  }, [items, search, priorityFilter, statusFilter]);
+  }, [items, search, priorityFilter, statusFilter, isAdmin, donoFilter, user]);
 
   const columns = useMemo(() => {
     const limiteDate = new Date();
@@ -658,6 +667,14 @@ export default function KanbanPage() {
                 ))}
               </CampoSelecao>
             </div>
+            {isAdmin ? (
+              <div className="w-full sm:w-40">
+                <CampoSelecao id="kb-filtro-dono" label="Cards" value={donoFilter} onChange={(event) => setDonoFilter(event.target.value)}>
+                  <option value="todos">Todos os cards</option>
+                  <option value="meus">Só os meus</option>
+                </CampoSelecao>
+              </div>
+            ) : null}
           </div>
         </div>
 
