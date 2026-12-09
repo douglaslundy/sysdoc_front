@@ -19,4 +19,9 @@ const customJestConfig = {
 }
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig)
+// next/jest não transforma node_modules; os pacotes ESM do tiptap precisam passar pelo SWC.
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)()
+  config.transformIgnorePatterns = ['/node_modules/(?!(@tiptap|prosemirror-[^/]+|orderedmap|rope-sequence|w3c-keyname|crelt|linkifyjs|markdown-it|entities|mdurl|uc\\.micro|punycode\\.js|linkify-it|lowlight|devlop|fast-equals)/)']
+  return config
+}
