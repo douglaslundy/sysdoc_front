@@ -27,6 +27,7 @@ const TITLE_OVERRIDES = {
   "/sistema/alertas": "Alertas",
   "/sistema/mensagens-enviadas": "Mensagens enviadas",
   "/sistema/ips-banidos": "IPs banidos",
+  "/sistema/sessao": "Sessão",
   "/sistema/painel-publico": "Painel público",
   "/sistema/ouvidoria/configuracao": "Configuração do portal",
   "/sistema/atalhos": "Atalhos do dashboard",

@@ -33,7 +33,8 @@ export default async function handler(req, res) {
         ]);
 
         if (!validateRes.ok) {
-            return res.status(401).json({ message: 'Token inválido ou expirado' });
+            const body = await validateRes.json().catch(() => ({}));
+            return res.status(401).json({ message: 'Token inválido ou expirado', code: body.code });
         }
 
         const validateData = await validateRes.json();

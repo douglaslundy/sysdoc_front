@@ -1,8 +1,8 @@
 import { createContext, useState, useEffect, useCallback } from "react";
-import { parseCookies, destroyCookie } from 'nookies';
+import { parseCookies } from 'nookies';
 import Router from 'next/router';
 import { api, setAuthToken } from '../services/api';
-import { limparAtiva } from '../store/ducks/secretaria';
+import { encerrarSessao } from '../utils/sessao';
 import { isPublicPath } from '../constants/publicPaths';
 
 export const AuthContext = createContext({});
@@ -26,13 +26,10 @@ export function AuthProvider({ children }) {
         // Also handles session expiry: 401 means the token is gone/expired — clear metadata
         // cookies so _app.js can redirect to login on next route event.
         fetch('/api/auth/me')
-            .then(res => {
+            .then(async res => {
                 if (res.status === 401 && !isPublicPath(Router.pathname)) {
-                    limparAtiva();
-                    destroyCookie(null, 'sysvendas.id',       { path: '/' });
-                    destroyCookie(null, 'sysvendas.username',  { path: '/' });
-                    destroyCookie(null, 'sysvendas.profile',   { path: '/' });
-                    Router.push('/login');
+                    const body = await res.clone().json().catch(() => ({}));
+                    encerrarSessao(body.code);
                 }
                 return res.ok ? res.json() : null;
             })
@@ -66,6 +63,26 @@ export function AuthProvider({ children }) {
         const intervalId = setInterval(pingPresence, 5 * 60 * 1000);
 
         return () => clearInterval(intervalId);
+    }, [isAuthenticated]);
+
+    // Heartbeat: só ação real do usuário (mouse, teclado, toque, rolagem) renova a inatividade no servidor;
+    // o ping de presença acima e o polling do chat não contam.
+    useEffect(() => {
+        if (!isAuthenticated) return undefined;
+
+        let ultimo = 0;
+        const marcar = () => {
+            const agora = Date.now();
+            if (agora - ultimo < 60 * 1000) return;
+            ultimo = agora;
+            api.post('/session/activity').catch(() => {});
+        };
+        const eventos = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
+
+        marcar();
+        eventos.forEach(e => window.addEventListener(e, marcar, { passive: true }));
+
+        return () => eventos.forEach(e => window.removeEventListener(e, marcar));
     }, [isAuthenticated]);
 
     return (

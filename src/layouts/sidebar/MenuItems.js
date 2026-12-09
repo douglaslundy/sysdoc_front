@@ -119,6 +119,7 @@ const Menuitems = [
       { title: "Alertas", icon: "bell", href: "/sistema/alertas" },
       { title: "Mensagens enviadas", icon: "send", href: "/sistema/mensagens-enviadas" },
       { title: "IPs banidos", icon: "slash", href: "/sistema/ips-banidos", profile: ["admin"] },
+      { title: "Sessão", icon: "clock", href: "/sistema/sessao", profile: ["admin"] },
       { title: "Secretarias", icon: "building", href: "/sistema/secretarias", profile: ["admin"] },
       { title: "Painel público", icon: "monitor", href: "/sistema/painel-publico", profile: ["admin"] },
       { title: "Atalhos do dashboard", icon: "link", href: "/sistema/atalhos", profile: ["admin"] },

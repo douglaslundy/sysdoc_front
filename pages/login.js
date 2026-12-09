@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { parseCookies } from 'nookies';
+import { useRouter } from 'next/router';
+import { MENSAGENS_SESSAO } from '../src/utils/sessao';
+import { Banner } from '../src/components/ui/banner';
 import { useDispatch } from 'react-redux';
 import { loginFetch } from '../src/store/fetchActions/auth';
 import AlertModal from '../src/components/messagesModal';
@@ -21,6 +24,8 @@ const DESTAQUE = {
 
 export default function SignIn() {
     const dispatch = useDispatch();
+    const { query } = useRouter();
+    const avisoSessao = MENSAGENS_SESSAO[query.motivo];
 
     const [form, setForm] = useState({ cpf: '', password: '' });
     const [showPassword, setShowPassword] = useState(false);
@@ -38,6 +43,7 @@ export default function SignIn() {
         <AuthCard titulo="Bem-vindo de volta!" descricao="Acesse sua conta para continuar." destaque={DESTAQUE}>
             <form onSubmit={handleSubmit} className="space-y-4">
                 <AlertModal />
+                {avisoSessao && <Banner tom="alerta">{avisoSessao}</Banner>}
 
                 <Campo id="cpf" label="CPF" obrigatorio>
                     {(a11y) => (

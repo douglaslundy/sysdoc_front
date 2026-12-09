@@ -1,6 +1,7 @@
 import axios from "axios";
 import { getClientInfoHeader } from "../utils/clientInfo";
 import { lerAtiva, limparAtiva } from "../store/ducks/secretaria";
+import { encerrarSessao } from "../utils/sessao";
 
 const normalize = (v) => String(v || "").trim().replace(/\/+$/, "");
 const ensureApiSuffix = (value) => {
@@ -131,6 +132,8 @@ api.interceptors.response.use(
         }
       } catch (_) {}
     }
+    // 401 que sobrou (retry falhou ou já era o retry) em requisição autenticada: a sessão caiu.
+    if (error.response?.status === 401 && !cfg.publica) encerrarSessao(error.response.data?.code);
     return Promise.reject(error);
   }
 );
