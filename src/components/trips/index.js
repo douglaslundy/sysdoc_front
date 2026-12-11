@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useRouter } from "next/router";
 import { parseISO, format } from "date-fns";
 import { Copy, Download, File, MessageCircle, Printer, Search, Users } from "lucide-react";
 import { ActionCreateFab, ActionDeleteButton, ActionEditButton, ActionViewButton } from "../actions";
@@ -20,6 +21,7 @@ import BasicDatePicker from "../inputs/datePicker";
 import { AuthContext } from "../../contexts/AuthContext";
 import { Button } from "../ui/button";
 import { Banner } from "../ui/banner";
+import { Pilula } from "../ui/pilula";
 import { useConfirmacao } from "../ui/confirmacao";
 import { api } from "../../services/api";
 import { CampoDeBusca } from "../ui/campo-de-busca";
@@ -139,37 +141,12 @@ export default function Trips() {
     dispatch(changeTitleAlert(`A viagem ${trip.id} foi excluída com sucesso!`));
   };
 
+  const router = useRouter();
   const [confirmarAviso, dialogoAviso] = useConfirmacao();
-  const [avisando, setAvisando] = useState(false);
   const [avisoMotoristas, setAvisoMotoristas] = useState(null);
 
-  // Manda a cada motorista as viagens DELE com saída amanhã (a lista do dia seguinte fecha à tarde; o back escolhe as viagens).
-  // A data mostrada no botão vai junto: o back recusa se ela não for a de amanhã (página aberta de um dia para o outro).
+  // O envio acontece em /trips/avisar-motoristas, um motorista por vez, com barra de progresso.
   const amanha = dataDeAmanha();
-  const avisarMotoristas = async () => {
-    const ok = await confirmarAviso({
-      titulo: `Avisar motoristas — viagens de ${amanha.br}`,
-      mensagem: `Cada motorista com viagem em ${amanha.br} (amanhã) vai receber no WhatsApp a rota, o horário de saída e a quantidade de pessoas das suas viagens.`,
-      confirmar: `Enviar viagens de ${amanha.br}`,
-    });
-    if (!ok) return;
-    setAvisando(true);
-    setAvisoMotoristas(null);
-    try {
-      const { data } = await api.post("/trips/avisar-motoristas", { data: amanha.iso });
-      const semFone = data.sem_telefone?.length ? ` Sem telefone no cadastro: ${data.sem_telefone.join(", ")}.` : "";
-      setAvisoMotoristas({
-        tom: data.viagens === 0 ? "info" : semFone ? "alerta" : "sucesso",
-        texto: data.viagens === 0
-          ? `Nenhuma viagem com motorista para ${amanha.br}.`
-          : `${data.avisados} motorista(s) avisado(s) agora; ${data.ja_avisados ?? 0} já tinha(m) recebido e não recebeu(ram) de novo (${data.viagens} viagem(ns) de ${amanha.br}).${semFone}`,
-      });
-    } catch (e) {
-      setAvisoMotoristas({ tom: "perigo", texto: e?.response?.data?.message || "Não foi possível avisar os motoristas." });
-    } finally {
-      setAvisando(false);
-    }
-  };
 
   // Botão da linha: envia só esta viagem ao motorista dela (qualquer data); reenviar é permitido.
   const avisarViagem = async (trip) => {
@@ -297,6 +274,13 @@ export default function Trips() {
       render: (trip) => (
         <>
           <span className="block font-semibold">{trip?.driver ? trip.driver.name.toUpperCase() : "MOTORISTA NÃO ATRIBUÍDO"}</span>
+          {trip?.driver_id ? (
+            <span className="my-1 block">
+              {situacaoAvisoMotorista(trip).avisado
+                ? <Pilula tom="sucesso">✓ Mensagem enviada</Pilula>
+                : <Pilula tom="alerta" contorno>Não enviada</Pilula>}
+            </span>
+          ) : null}
           <span className="block text-xs text-muted-foreground">
             {trip?.vehicle
               ? `${trip.vehicle.brand.toUpperCase()} ${trip.vehicle.model.toUpperCase()} ${trip.vehicle.license_plate.toUpperCase()} - ${trip.vehicle.capacity} LUGARES`
@@ -381,8 +365,8 @@ export default function Trips() {
           </Button>
         </>
       )}
-      <Button type="button" variant="outline" size="sm" title={`Envia no WhatsApp de cada motorista as viagens dele de ${amanha.br} (amanhã)`} disabled={avisando} onClick={avisarMotoristas}>
-        <MessageCircle /> {avisando ? "Avisando..." : `Avisar motoristas — viagens de ${amanha.br}`}
+      <Button type="button" variant="outline" size="sm" title={`Envia no WhatsApp de cada motorista as viagens dele de ${amanha.br} (amanhã)`} onClick={() => router.push("/trips/avisar-motoristas")}>
+        <MessageCircle /> {`Avisar motoristas — viagens de ${amanha.br}`}
       </Button>
       <Button type="button" variant="success" size="icon" title="Imprimir mapa de viagens" aria-label="imprimir-mapa" disabled={semViagens} onClick={() => tripsPDF(allTrips)}>
         <Printer />
@@ -398,6 +382,7 @@ export default function Trips() {
       colunas={colunas}
       linhas={fatia}
       chaveDaLinha={(trip) => trip?.id}
+      propsDaLinha={(trip) => (situacaoAvisoMotorista(trip).avisado ? { className: "bg-success/10", "data-aviso": "enviado" } : {})}
       carregando={isOpenLoading && allTrips.length === 0}
       vazio="Nenhuma viagem encontrada."
       rotuloDaTabela="viagens"

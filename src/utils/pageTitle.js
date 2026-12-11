@@ -18,6 +18,7 @@ const TITLE_OVERRIDES = {
   "/peticao-motivos": "Motivos de Petição",
   "/protocolo/caixa-entrada": "Caixa de Entrada",
   "/trips/agenda": "Agenda de Viagens",
+  "/trips/avisar-motoristas": "Avisar Motoristas",
   "/ordem-servico": "Ordens de Serviço",
   "/ordem-servico/configuracao": "Configuração de OS",
   "/protocolo/estrutura": "Estrutura Organizacional",
