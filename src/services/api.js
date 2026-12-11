@@ -130,7 +130,11 @@ api.interceptors.response.use(
           error.config.headers["Authorization"] = `Bearer ${data.token}`;
           return api(error.config);
         }
-      } catch (_) {}
+        // Erro da plataforma nunca desloga: só segue para o logout se a revalidação confirmar 401.
+        if (res.status !== 401) return Promise.reject(error);
+      } catch (_) {
+        return Promise.reject(error);
+      }
     }
     // 401 que sobrou (retry falhou ou já era o retry) em requisição autenticada: a sessão caiu.
     if (error.response?.status === 401 && !cfg.publica) encerrarSessao(error.response.data?.code);
