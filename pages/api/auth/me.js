@@ -41,6 +41,11 @@ export default async function handler(req, res) {
             return res.status(401).json({ message: 'Token inválido ou expirado', code: body.code });
         }
 
+        // Falha passageira nas permissões não pode virar "usuário sem acesso a nada".
+        if (permissionsRes.status === 429 || permissionsRes.status >= 500) {
+            return res.status(503).json({ message: 'Backend indisponível. Tente novamente.' });
+        }
+
         const validateData = await validateRes.json();
         const permissionsData = permissionsRes.ok
             ? await permissionsRes.json()

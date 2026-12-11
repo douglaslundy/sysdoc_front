@@ -12,7 +12,7 @@ export function AuthProvider({ children }) {
     const [myPermissions, setMyPermissions] = useState([]);
     const [authorizedPages, setAuthorizedPages] = useState([]);
     const [capabilities, setCapabilities] = useState({});
-    // Starts false; flips to true once the BFF responds (success or failure).
+    // Starts false; flips to true once the BFF gives a real answer (200 or 401).
     // AuthGuard waits for this before rendering any access decision.
     const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
     const { 'sysvendas.profile': profile } = parseCookies();
     const { 'sysvendas.id': user } = parseCookies();
 
-    const loadAuth = useCallback(() => {
+    const loadAuth = useCallback((espera = 2000) => {
         // Single BFF call that validates the httpOnly token and returns permissions together.
         // Also handles session expiry: 401 means the token is gone/expired — clear metadata
         // cookies so _app.js can redirect to login on next route event.
@@ -31,6 +31,7 @@ export function AuthProvider({ children }) {
                     const body = await res.clone().json().catch(() => ({}));
                     encerrarSessao(body.code);
                 }
+                if (!res.ok && res.status !== 401) throw new Error(`auth/me ${res.status}`);
                 return res.ok ? res.json() : null;
             })
             .then(data => {
@@ -41,10 +42,12 @@ export function AuthProvider({ children }) {
                     setAuthorizedPages(data.pages || []);
                     setCapabilities(data.capabilities || {});
                 }
-            })
-            .catch(() => {})
-            .finally(() => {
                 setPermissionsLoaded(true);
+            })
+            .catch(() => {
+                if (isPublicPath(Router.pathname)) return setPermissionsLoaded(true);
+                // Falha da plataforma: não decide acesso sem resposta, tenta de novo.
+                setTimeout(() => loadAuth(Math.min(espera * 2, 30000)), espera);
             });
     }, []);
 
