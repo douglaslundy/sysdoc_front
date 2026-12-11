@@ -33,6 +33,10 @@ export default async function handler(req, res) {
         ]);
 
         if (!validateRes.ok) {
+            // Só 401 é sessão inválida: 429/5xx são falha passageira e o front não pode deslogar por isso.
+            if (validateRes.status !== 401) {
+                return res.status(503).json({ message: 'Backend indisponível. Tente novamente.' });
+            }
             const body = await validateRes.json().catch(() => ({}));
             return res.status(401).json({ message: 'Token inválido ou expirado', code: body.code });
         }
