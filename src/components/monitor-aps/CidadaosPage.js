@@ -283,6 +283,8 @@ export default function CidadaosPage() {
 
             const linhas = todos.map(c => ({
                 nome: c.nome,
+                nomeMae: c.nome_mae,
+                dataNascimento: c.data_nascimento ? String(c.data_nascimento).slice(0, 10).split("-").reverse().join("/") : null,
                 cpf: formatCpf(c.cpf),
                 cns: formatCns(c.cns),
                 idade: formatIdade(c.idade),

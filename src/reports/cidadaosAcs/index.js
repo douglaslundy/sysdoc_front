@@ -25,7 +25,7 @@ async function loadImageAsDataUrl(url) {
 const th = (text, alignment) => ({ text, bold: true, fontSize: 8, color: PRETO, alignment, fillColor: '#ffffff' });
 const td = (text, extra = {}) => ({ text: text ?? '—', fontSize: 8, color: PRETO, ...extra });
 
-// cidadaos: [{ nome, cpf, cns, idade, equipe, agente, condicoes }] já formatados pela página
+// cidadaos: [{ nome, nomeMae, dataNascimento, cpf, cns, idade, equipe, agente, condicoes }] já formatados pela página
 // filtros: { equipeNome, agenteNome, condicaoLabel, faixaIdade, busca, multiDomicilio }
 export default async function generateCidadaosAcsPDF({ cidadaos = [], filtros = {} }) {
     const logo = await loadImageAsDataUrl(LOGO_URL);
@@ -63,12 +63,21 @@ export default async function generateCidadaosAcsPDF({ cidadaos = [], filtros = 
         bold: true, fontSize: 9, color: PRETO, margin: [0, 0, 0, 6],
     };
 
+    // Nome em negrito e, na linha de baixo, o nome da mãe em fonte normal.
+    const nomeEMae = (c) => ({
+        stack: [
+            { text: c.nome ?? '—', bold: true, fontSize: 8, color: PRETO },
+            { text: c.nomeMae || '—', fontSize: 7.5, color: PRETO },
+        ],
+    });
+
     const rows = cidadaos.map((c, i) => [
         td(String(i + 1), { alignment: 'right' }),
-        td(c.nome),
+        td(c.dataNascimento),
+        td(c.idade, { alignment: 'right' }),
+        nomeEMae(c),
         td(c.cpf),
         td(c.cns),
-        td(c.idade, { alignment: 'right' }),
         td(c.equipe),
         td(c.agente),
         td(c.condicoes || '—'),
@@ -77,10 +86,10 @@ export default async function generateCidadaosAcsPDF({ cidadaos = [], filtros = 
     const tabela = {
         table: {
             headerRows: 1,
-            widths: [22, '*', 70, 82, 36, 80, 100, 70],
+            widths: [22, 50, 36, '*', 70, 82, 72, 90, 64],
             body: [
-                [th('#', 'right'), th('NOME'), th('CPF'), th('CNS'), th('IDADE', 'right'), th('EQUIPE'), th('AGENTE'), th('CONDIÇÕES')],
-                ...(rows.length ? rows : [[{ text: 'Nenhum cidadão encontrado com os filtros aplicados.', colSpan: 8, alignment: 'center', fontSize: 9, color: PRETO }, {}, {}, {}, {}, {}, {}, {}]]),
+                [th('#', 'right'), th('NASCIMENTO'), th('IDADE', 'right'), th('NOME / MÃE'), th('CPF'), th('CNS'), th('EQUIPE'), th('AGENTE'), th('CONDIÇÕES')],
+                ...(rows.length ? rows : [[{ text: 'Nenhum cidadão encontrado com os filtros aplicados.', colSpan: 9, alignment: 'center', fontSize: 9, color: PRETO }, {}, {}, {}, {}, {}, {}, {}, {}]]),
             ],
         },
         layout: {
