@@ -38,6 +38,11 @@ async function carregarBrasao() {
 }
 
 const secao = (titulo) => ({ text: titulo, bold: true, fontSize: 11, color: '#1e3a5f', margin: [0, 12, 0, 4] });
+// Borda fina e discreta em volta dos blocos de relato e de resposta.
+const caixa = (conteudo) => ({
+  table: { widths: ['*'], body: [[{ stack: conteudo, margin: [6, 5, 6, 5] }]] },
+  layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#c4c4c4', vLineColor: () => '#c4c4c4' },
+});
 const campo = (rotulo, valor) => ({ text: [{ text: `${rotulo}: `, bold: true }, String(valor ?? '—')], margin: [0, 1, 0, 1] });
 
 /** Gera o PDF da manifestação (com brasão) e abre em nova aba. `dadosCidadao` é o que está visível na tela. */
@@ -72,13 +77,17 @@ export default async function ouvidoriaPDF(m, dadosCidadao) {
     ]),
 
     secao('MANIFESTAÇÃO'),
-    { text: m.assunto, bold: true, margin: [0, 0, 0, 4] },
-    { text: htmlParaTexto(m.descricao) || '—', alignment: 'justify' },
+    caixa([
+      { text: m.assunto, bold: true, margin: [0, 0, 0, 4] },
+      { text: htmlParaTexto(m.descricao) || '—', alignment: 'justify' },
+    ]),
 
     ...(m.resposta ? [
       secao('RESPOSTA OFICIAL'),
-      { text: htmlParaTexto(m.resposta), alignment: 'justify' },
-      { text: `Respondida em ${formatar(m.respondida_em)}`, fontSize: 8, color: '#555', margin: [0, 4, 0, 0] },
+      caixa([
+        { text: htmlParaTexto(m.resposta), alignment: 'justify' },
+        { text: `Respondida em ${formatar(m.respondida_em)}`, fontSize: 8, color: '#555', margin: [0, 4, 0, 0] },
+      ]),
     ] : []),
   ];
 
