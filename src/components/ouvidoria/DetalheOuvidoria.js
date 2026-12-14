@@ -13,6 +13,7 @@ import {
 } from "../../services/ouvidoria";
 import { AuthContext } from "../../contexts/AuthContext";
 import { StatusOuvidoria } from "./StatusOuvidoria";
+import ouvidoriaPDF from "../../reports/ouvidoria";
 
 const formatar = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR") : "—");
 const mensagem = (e, padrao) => e?.response?.data?.message || Object.values(e?.response?.data?.errors || {}).flat()[0] || padrao;
@@ -78,6 +79,8 @@ export default function DetalheOuvidoria({ id }) {
     }
   };
 
+  const gerarPdf = () => ouvidoriaPDF(m, revelado || m).catch(() => setErro("Não foi possível gerar o PDF."));
+
   if (!m) return erro ? <Banner tom="perigo">{erro}</Banner> : <p className="text-sm text-muted-foreground">Carregando...</p>;
 
   const final = ["encerrada", "arquivada"].includes(m.status);
@@ -91,7 +94,7 @@ export default function DetalheOuvidoria({ id }) {
       <CabecalhoDePagina
         titulo={m.protocolo}
         subtitulo={`${m.tipo_rotulo} · ${m.secretaria?.nome || ""}`}
-        acoes={<><StatusOuvidoria status={m.status} /><Button variant="outline" onClick={() => router.push("/sistema/ouvidoria")}>Voltar</Button></>}
+        acoes={<><StatusOuvidoria status={m.status} /><Button variant="outline" onClick={gerarPdf}>Gerar PDF</Button><Button variant="outline" onClick={() => router.push("/sistema/ouvidoria")}>Voltar</Button></>}
       />
       {erro ? <Banner tom="perigo">{erro}</Banner> : null}
       {aviso ? <Banner tom="sucesso">{aviso}</Banner> : null}
