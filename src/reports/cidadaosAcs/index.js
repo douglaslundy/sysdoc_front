@@ -73,9 +73,9 @@ export default async function generateCidadaosAcsPDF({ cidadaos = [], filtros = 
 
     const rows = cidadaos.map((c, i) => [
         td(String(i + 1), { alignment: 'right' }),
+        nomeEMae(c),
         td(c.dataNascimento),
         td(c.idade, { alignment: 'right' }),
-        nomeEMae(c),
         td(c.cpf),
         td(c.cns),
         td(c.equipe),
@@ -86,9 +86,9 @@ export default async function generateCidadaosAcsPDF({ cidadaos = [], filtros = 
     const tabela = {
         table: {
             headerRows: 1,
-            widths: [22, 50, 36, '*', 70, 82, 72, 90, 64],
+            widths: [22, '*', 62, 38, 70, 82, 72, 90, 64],
             body: [
-                [th('#', 'right'), th('NASCIMENTO'), th('IDADE', 'right'), th('NOME / MÃE'), th('CPF'), th('CNS'), th('EQUIPE'), th('AGENTE'), th('CONDIÇÕES')],
+                [th('#', 'right'), th('NOME / MÃE'), th('NASCIMENTO'), th('IDADE', 'right'), th('CPF'), th('CNS'), th('EQUIPE'), th('AGENTE'), th('CONDIÇÕES')],
                 ...(rows.length ? rows : [[{ text: 'Nenhum cidadão encontrado com os filtros aplicados.', colSpan: 9, alignment: 'center', fontSize: 9, color: PRETO }, {}, {}, {}, {}, {}, {}, {}, {}]]),
             ],
         },
